@@ -162,7 +162,10 @@ main{padding:2px 16px 24px;max-width:1180px;margin:0 auto}
 /* sheet */
 .scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
 .sheet{width:min(620px,100%);max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:26px 26px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1)}
-.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto}
+.shead{position:sticky;top:-10px;z-index:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:-10px -18px 8px;padding:8px 10px;background:var(--bg);border-radius:26px 26px 0 0}
+.back{justify-self:start;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px 0 6px;border:0;border-radius:14px;background:var(--card2);color:var(--ink);font-weight:800;font-size:15px}
+.back svg{width:22px;height:22px}
 .sheet h3{font-size:24px;margin:0 0 14px;letter-spacing:-.02em}
 .items{display:grid;gap:8px}
 .it{display:grid;grid-template-columns:minmax(0,1fr) 62px 98px 36px;gap:6px;align-items:center}
@@ -313,8 +316,10 @@ const guard=()=>{try{return JSON.parse(sget(GKEY))||{f:0,u:0}}catch(e){return{f:
 
 /* ---------- UI base ---------- */
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,3000)}
-function sheet(html,mount){closeSheet();const sc=document.createElement('div');sc.className='scrim';sc.id='scrim';sc.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;sc.addEventListener('click',e=>{if(e.target===sc)closeSheet()});document.body.appendChild(sc);document.body.style.overflow='hidden';if(mount)mount(sc.firstElementChild);const f=sc.querySelector('[autofocus]');if(f&&matchMedia('(min-width:700px)').matches)setTimeout(()=>f.focus(),60)}
-function closeSheet(){const s=$('#scrim');if(s)s.remove();document.body.style.overflow=''}
+let sheetPushed=false;
+function sheet(html,mount){const old=$('#scrim');if(old)old.remove();if(!sheetPushed){try{history.pushState({iwonSheet:1},'');sheetPushed=true}catch(e){}}const sc=document.createElement('div');sc.className='scrim';sc.id='scrim';sc.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="shead"><button type="button" class="back" data-close aria-label="Volver">${ic('cl')}<span>Volver</span></button><div class="grab"></div><span class="sp"></span></div>${html}</div>`;sc.querySelector('[data-close]').onclick=()=>closeSheet();sc.addEventListener('click',e=>{if(e.target===sc)closeSheet()});document.body.appendChild(sc);document.body.style.overflow='hidden';if(mount)mount(sc.firstElementChild);const f=sc.querySelector('[autofocus]');if(f&&matchMedia('(min-width:700px)').matches)setTimeout(()=>f.focus(),60)}
+function closeSheet(fromPop){const s=$('#scrim');if(s)s.remove();document.body.style.overflow='';if(sheetPushed){sheetPushed=false;if(!fromPop){try{history.back()}catch(e){}}}}
+addEventListener('popstate',()=>{if(sheetPushed||$('#scrim')){sheetPushed=false;closeSheet(true)}});
 function askConfirm({title,msg,ok='Confirmar',danger=false,typed=''}){return new Promise(res=>{sheet(`<h3>${esc(title)}</h3><p class="sub">${esc(msg)}</p>${typed?`<label class="field"><span>Escribí ${esc(typed)} para confirmar</span><input class="in" id="cfT" autocomplete="off" autocapitalize="characters"></label>`:''}<div class="row2"><button class="btn" data-x>Cancelar</button><button class="btn ${danger?'dangerf':'pri'}" data-ok>${esc(ok)}</button></div>`,el=>{el.querySelector('[data-x]').onclick=()=>{closeSheet();res(false)};el.querySelector('[data-ok]').onclick=()=>{if(typed&&el.querySelector('#cfT').value.trim().toUpperCase()!==typed){toast('El texto no coincide');return}closeSheet();res(true)}})})}
 function strength(p,u){let s=0;if(p.length>=8)s++;if(p.length>=12)s++;if(p.length>=16)s++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++;if(/\d/.test(p))s++;if(/[^A-Za-z0-9]/.test(p))s++;if(/^(1234|qwer|pass|contra|admin)/i.test(p)||(u&&p.toLowerCase().includes(u.toLowerCase())))s=Math.min(s,1);return s}
 function meter(inp,box,user){const upd=()=>{const s=strength(inp.value,user?user():'');const i=box.querySelector('i'),l=box.nextElementSibling;const L=['Muy débil','Débil','Débil','Aceptable','Buena','Muy buena','Excelente'];i.style.width=(s/6*100)+'%';i.style.background=s<3?'var(--neg)':s<4?'var(--warn)':'var(--pos)';l.textContent=inp.value?L[s]:'Mínimo 8 caracteres. Mejor si combina letras, números y símbolos.'};inp.addEventListener('input',upd);upd()}
