@@ -168,6 +168,10 @@ main{padding:2px 16px 24px;max-width:1180px;margin:0 auto}
 .x{width:36px;height:46px;border:0;background:none;color:var(--mute);display:grid;place-items:center}.x svg{width:18px;height:18px}
 .tot{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 0;border-top:1px dashed var(--line);margin-top:12px;font-weight:800;font-size:20px}
 textarea.in{min-height:110px;font-size:13px;font-family:ui-monospace,monospace;word-break:break-all}
+.scanrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.scanrow .btn svg{width:20px;height:20px}
+.scanst{font-size:14px;margin:-4px 0 14px;padding:10px 12px;border-radius:12px;background:var(--card2)}.scanst .bar{margin-top:8px;height:6px}
+.bio{margin:0 0 16px}.bio svg{width:22px;height:22px}
+.live{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;color:var(--mute);margin:0 0 12px}.live b{color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-weight:700;font-size:14px;z-index:70;max-width:calc(100% - 32px);box-shadow:var(--sh)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes fade{from{opacity:0}}
 
@@ -235,6 +239,10 @@ const P={
  lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
  eye:'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
  eyeoff:'M17.9 17.9A10.8 10.8 0 0 1 12 20c-7 0-11-8-11-8a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 8 11 8a19.9 19.9 0 0 1-2.2 3.2M1 1l22 22',
+ cam:'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+ finger:'M12 11v3a8 8 0 0 1-1 4M8 13a4 4 0 0 1 8 0v1M5 12a7 7 0 0 1 14 0v2M16.5 18a12 12 0 0 0 .5-3M9 21a14 14 0 0 0 1.5-5M3 9a10 10 0 0 1 18 0',
+ img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01',
+ refresh:'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
  cl:'M15 18l-6-6 6-6',cr:'M9 18l6-6-6-6',x:'M18 6 6 18M6 6l12 12'
 };
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
@@ -274,7 +282,7 @@ const LIQ=['billetera','fci','caucion'];
 const catOf=id=>CATS.find(c=>c.id===id)||CATS[CATS.length-1];
 const incOf=id=>INC.find(c=>c.id===id)||INC[INC.length-1];
 const invOf=id=>INVT.find(c=>c.id===id)||INVT[INVT.length-1];
-const OPTS=[{k:'billetera',name:'Cuenta remunerada',kind:'diaria',liq:'Disponible siempre'},{k:'fci',name:'FCI money market',kind:'diaria',liq:'Disponible siempre'},{k:'pf',name:'Plazo fijo',kind:'mensual',liq:'Al vencimiento'},{k:'caucion',name:'Caución',kind:'mensual',liq:'Al plazo'},{k:'dolar',name:'Dólar MEP',kind:'dev',liq:'Disponible siempre'},{k:'nada',name:'Dejarla quieta',kind:'none',liq:'Pierde contra la inflación'}];
+const OPTS=[{k:'billetera',name:'Mejor cuenta remunerada',kind:'diaria',liq:'Disponible siempre'},{k:'fci',name:'FCI money market',kind:'diaria',liq:'Disponible siempre'},{k:'pf',name:'Plazo fijo',kind:'mensual',liq:'Al vencimiento'},{k:'caucion',name:'Caución',kind:'mensual',liq:'Al plazo'},{k:'dolar',name:'Dólar MEP',kind:'dev',liq:'Disponible siempre'},{k:'nada',name:'Dejarla quieta',kind:'none',liq:'Pierde contra la inflación'}];
 const ALLOC={conservador:[40,40,20,0],moderado:[25,30,25,20],agresivo:[15,15,25,45]};
 const ALLOCN=['Liquidez (cuenta remunerada / FCI)','Plazo fijo / caución','Dólares','CEDEARs / acciones'];
 
@@ -309,11 +317,28 @@ function meter(inp,box,user){const upd=()=>{const s=strength(inp.value,user?user
 const pwField=(name,label,ac,extra='')=>`<label class="field"><span>${label}</span><div class="pw"><input class="in" name="${name}" type="password" autocomplete="${ac}" required ${extra}><button type="button" class="ib" data-peek aria-label="Mostrar u ocultar contraseña">${ic('eye')}</button></div></label>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-peek]');if(!b)return;const i=b.parentElement.querySelector('input');i.type=i.type==='password'?'text':'password';b.innerHTML=ic(i.type==='password'?'eye':'eyeoff')});
 
+/* ---------- huella / Face ID (WebAuthn PRF) ----------
+   El autenticador del celular genera un secreto que solo entrega tras verificar tu huella o cara.
+   Con ese secreto se cifra tu usuario+contraseña en este dispositivo; nunca se guardan en claro. */
+const BKEY='iwon.bio.v1',BAAD=te.encode('iWon/bio');
+const bioSupported=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function bioKek(out,salt){const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:te.encode('iWon bio v1')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function bioGet(id,salt){const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});const r=a.getClientExtensionResults();if(!r.prf||!r.prf.results||!r.prf.results.first)throw new Error('noprf');return r.prf.results.first}
+async function bioEnable(pass){const salt=rnd(32);
+ const cred=await navigator.credentials.create({publicKey:{rp:{name:'iWon',id:location.hostname},user:{id:rnd(16),name:S.user,displayName:S.user},challenge:rnd(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',userVerification:'required'},timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+ const ext=cred.getClientExtensionResults();if(!ext.prf||ext.prf.enabled===false)throw new Error('noprf');
+ let out=ext.prf.results&&ext.prf.results.first;if(!out)out=await bioGet(cred.rawId,salt);
+ const kek=await bioKek(out,salt),iv=rnd(12);const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:BAAD},kek,te.encode(JSON.stringify({u:S.user,p:pass})));
+ if(!sset(BKEY,JSON.stringify({id:b64(cred.rawId),salt:b64(salt),iv:b64(iv),ct:b64(ct)})))throw new Error('store')}
+async function bioUnlock(){const r=JSON.parse(sget(BKEY));const salt=ub64(r.salt);const out=await bioGet(ub64(r.id),salt);const kek=await bioKek(out,salt);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(r.iv),additionalData:BAAD},kek,ub64(r.ct));return JSON.parse(td.decode(pt))}
+const bioErr=e=>e&&e.message==='noprf'?'Este celular o navegador no permite guardar la clave con huella. Funciona en Chrome para Android y en Safari con iOS 18 o más nuevo.':e&&e.name==='NotAllowedError'?'Se canceló o el celular no lo permitió.':e&&(e.name==='SecurityError'||e.name==='NotSupportedError')?'Disponible en la versión instalada desde tu sitio (Cloudflare), no acá.':'No se pudo usar la huella. Entrá con tu contraseña.';
+
 /* ---------- pantalla de bloqueo ---------- */
 function showLock(){
  $('#app').hidden=true;$('#lock').hidden=false;
  const has=!!sget(VKEY);const warn=!canCrypto?'<div class="warnbox">Abrí iWon desde una dirección https para poder cifrar tus datos.</div>':(window.__noStore?'<div class="warnbox">Este navegador no permite guardar datos acá. Lo que cargues se pierde al cerrar: usá la copia de seguridad.</div>':'');
- $('#lockBody').innerHTML=warn+(has?`<h1>Hola de nuevo</h1><p class="sub">Tus datos están cifrados en este dispositivo y solo se abren con tu usuario y contraseña.</p>
+ $('#lockBody').innerHTML=warn+(has?`<h1>Hola de nuevo</h1><p class="sub">Tus datos están cifrados en este dispositivo y solo se abren con tu usuario y contraseña.</p>${sget(BKEY)&&bioSupported()?`<button class="btn pri block bio" data-act="bioLogin">${ic('finger')} Entrar con huella o Face ID</button>`:''}
  <form id="fL" autocomplete="on"><label class="field"><span>Usuario</span><input class="in" name="u" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>${pwField('p','Contraseña','current-password')}<p class="err" id="lErr" role="alert"></p><button class="btn pri block" id="lBtn">Entrar</button></form>
  <div class="lockfoot"><button class="link" data-act="importOpen">Restaurar una copia</button><button class="link" data-act="forgot">Olvidé la contraseña</button></div>`
  :`<h1>Creá tu bóveda</h1><p class="sub">iWon guarda todo cifrado en este dispositivo. Sin tu contraseña nadie puede leerlo, ni siquiera vos: anotala en un lugar seguro.</p>
@@ -329,7 +354,7 @@ function showLock(){
   if(u.length<3)return err('El usuario debe tener al menos 3 caracteres.');if(p.length<8)return err('La contraseña debe tener al menos 8 caracteres.');if(strength(p,u)<3)return err('La contraseña es muy débil. Sumale largo, números o símbolos.');if(p!==p2)return err('Las contraseñas no coinciden.');
   btn.disabled=true;btn.textContent='Cifrando…';SALT=crypto.getRandomValues(new Uint8Array(16));KITER=ITER;KEY=await derive(u,p,SALT,ITER);S=fresh(u);await persist();fS.reset();enterApp();toast('Bóveda creada. Hacé una copia de seguridad desde Ajustes.')};
 }
-function enterApp(){$('#lock').hidden=true;$('#lockBody').innerHTML='';$('#app').hidden=false;month=mk(today());last=Date.now();startIdle();saveSess(true);const h=location.hash.slice(1);view=VIEWS[h]?h:'inicio';render(true)}
+function enterApp(){$('#lock').hidden=true;$('#lockBody').innerHTML='';$('#app').hidden=false;month=mk(today());last=Date.now();startIdle();saveSess(true);setTimeout(()=>fetchRates(),400);const h=location.hash.slice(1);view=VIEWS[h]?h:'inicio';render(true)}
 function startIdle(){clearInterval(idleT);idleT=setInterval(()=>{if(KEY&&S&&Date.now()-last>S.set.lock*60000)lock('Se bloqueó por inactividad')},10000)}
 async function lock(msg){clearInterval(idleT);await delSess();clearTimeout(saveT);if(KEY)await persist();KEY=null;S=null;SALT=null;closeSheet();if(projRO)projRO.disconnect();$('#view').innerHTML='';showLock();if(msg)toast(msg)}
 ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,()=>{last=Date.now();saveSess()},{passive:true}));
@@ -403,6 +428,7 @@ function openTx(o={}){
    box.innerHTML=`<h3>${editing?'Editar movimiento':'Nuevo movimiento'}</h3>
    <div class="seg" role="group" aria-label="Tipo">${[['gasto.rapido','Gasto'],['gasto.detalle','Compra detallada'],['ingreso.rapido','Ingreso']].map(([k,l])=>`<button type="button" data-mode="${k}" aria-pressed="${k===d.kind+'.'+d.mode}">${l}</button>`).join('')}</div>
    <form novalidate autocomplete="off">
+   ${d.kind==='gasto'?`<div class="scanrow"><button type="button" class="btn" data-scan="cam">${ic('cam')} Escanear ticket</button><button type="button" class="btn" data-scan="img">${ic('img')} Elegir foto</button></div><input type="file" accept="image/*" capture="environment" id="scCam" hidden><input type="file" accept="image/*" id="scImg" hidden><div class="scanst" id="scSt" ${scanMsg?'':'hidden'}>${scanMsg}</div>`:''}
    ${isD?`<label class="field"><span>Comercio</span><input class="in" name="store" maxlength="60" value="${esc(d.store)}" placeholder="Ej: Maxiconsumo, Vital, Diarco"></label>
    <div class="field"><span>Productos</span><div class="it ih"><span>Producto</span><span>Cant.</span><span>Precio u.</span><span></span></div><div class="items" id="items">${d.items.map(itemRow).join('')}</div><button type="button" class="btn sm" id="addIt" style="margin-top:4px">+ Agregar producto</button><div class="tot"><span>Total</span><span class="num" id="itTot">${money(tot(),1)}</span></div></div>`
    :`<label class="field"><span>Monto</span><input class="in money num" name="amount" inputmode="decimal" placeholder="$ 0" value="${esc(fmtIn(d.amount))}" autofocus></label>`}
@@ -414,6 +440,15 @@ function openTx(o={}){
    <button class="btn pri block">${editing?'Guardar cambios':'Guardar'}</button>
    ${editing?'<button type="button" class="btn block danger" data-deltx style="margin-top:10px">Eliminar movimiento</button>':''}</form>`;
    bind()};
+  let scanMsg='';
+  const scan=async file=>{if(!file)return;collect();const st=$('#scSt',box);st.hidden=false;const setP=p=>{st.innerHTML=`Leyendo el ticket en tu celular… <b>${Math.round(p*100)}%</b><div class="bar"><i style="width:${Math.round(p*100)}%"></i></div>`};setP(.02);$$('[data-scan]',box).forEach(b=>b.disabled=true);
+   try{const text=await ocrTicket(file,setP);const r=parseTicket(text);
+    if(!r.items.length){scanMsg='<b>No pudimos leer productos.</b> Probá con buena luz, el ticket estirado y sacando la foto bien de frente.';draw();return}
+    d.kind='gasto';d.mode='detalle';if(d.cat==='super'||!d.cat)d.cat='mayorista';if(r.store&&(!d.store||d.store==='Mayorista'))d.store=r.store;
+    d.items=d.items.filter(i=>String(i.n).trim()||num(i.p)>0).concat(r.items.map(i=>({n:i.n,q:i.q,p:i.p})));
+    const sum=d.items.reduce((s,i)=>s+(num(i.q)||0)*num(i.p),0);
+    scanMsg=`<b>Leímos ${r.items.length} productos.</b> Revisalos antes de guardar: la lectura automática puede equivocarse.`+(r.total?` Total del ticket: <b>${money(r.total,1)}</b>${Math.abs(r.total-sum)>1?` <span class="neg">(la suma da ${money(sum,1)}, revisá)</span>`:' <span class="pos">coincide</span>'}`:'');draw()}
+   catch(x){scanMsg=x&&x.message==='load'?'<b>No se pudo cargar el lector.</b> Revisá la conexión e intentá de nuevo.':'<b>No se pudo leer la foto.</b> Probá de nuevo o cargá los productos a mano.';draw()}};
   const addRow=()=>{collect();d.items.push({n:'',q:1,p:''});draw();const r=$$('.it[data-r]',box);$('[data-f=n]',r[r.length-1]).focus()};
   const bind=()=>{
    $$('[data-mode]',box).forEach(b=>b.onclick=()=>{collect();const[k,m]=b.dataset.mode.split('.');d.kind=k;d.mode=m;if(m==='detalle'&&d.cat==='super')d.cat='mayorista';if(m==='detalle'&&!d.store)d.store='Mayorista';draw()});
@@ -423,6 +458,8 @@ function openTx(o={}){
     items.onclick=e=>{const x=e.target.closest('[data-del]');if(!x)return;collect();const i=$$('.it[data-r]',items).indexOf(x.closest('.it'));d.items.splice(i,1);if(!d.items.length)d.items.push({n:'',q:1,p:''});draw()};
     items.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(e.target.dataset.f==='p')addRow();else{const n=e.target.nextElementSibling;if(n&&n.tagName==='INPUT')n.focus()}}};
     $('#addIt',box).onclick=addRow}
+   $$('[data-scan]',box).forEach(b=>b.onclick=()=>$(b.dataset.scan==='cam'?'#scCam':'#scImg',box).click());
+   ['#scCam','#scImg'].forEach(id=>{const i=$(id,box);if(i)i.onchange=()=>{const f=i.files[0];i.value='';scan(f)}});
    $('form',box).onsubmit=e=>{e.preventDefault();collect();saveTx()};
    const del=$('[data-deltx]',box);if(del)del.onclick=async()=>{if(await askConfirm({title:'¿Eliminar este movimiento?',msg:'No se puede deshacer.',ok:'Eliminar',danger:true})){S.tx=S.tx.filter(x=>x.id!==d.id);save();render();toast('Movimiento eliminado')}}};
   const saveTx=()=>{const err=m=>{$('#txErr',box).textContent=m};
@@ -435,6 +472,32 @@ function openTx(o={}){
    const i=S.tx.findIndex(x=>x.id===t.id);if(i>=0)S.tx[i]=t;else S.tx.push(t);
    save();closeSheet();month=mk(t.date);render();toast(editing?'Cambios guardados':'Movimiento guardado')};
   draw()})}
+
+/* ---------- escanear ticket (OCR local, la foto no sale del celular) ---------- */
+let ocrLoad=null;
+const loadOCR=()=>ocrLoad||(ocrLoad=new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement('script');sc.src='ocr/tesseract.min.js';sc.onload=res;sc.onerror=()=>{ocrLoad=null;rej(new Error('load'))};document.head.appendChild(sc)}));
+async function prepImage(file){const bm=await createImageBitmap(file);let w=bm.width,h=bm.height;const k=Math.min(1,2200/Math.max(w,h))*(Math.max(w,h)<1000?1.8:1);w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,w,h);const im=x.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){let g=.299*d[i]+.587*d[i+1]+.114*d[i+2];g=clamp((g-128)*1.5+140,0,255);d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0);return c}
+async function ocrTicket(file,onP){await loadOCR();const base=new URL('ocr/',document.baseURI).href;const canvas=await prepImage(file);
+ const w=await Tesseract.createWorker('spa',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',logger:m=>{if(m.status==='recognizing text')onP(.15+m.progress*.85);else onP(.08)}});
+ try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});const {data}=await w.recognize(canvas);return data.text||''}finally{w.terminate()}}
+function numAR(t){t=String(t).replace(/[\s$]/g,'').replace(/[oO]/g,'0');const neg=/^-/.test(t);t=t.replace(/-/g,'');const m=t.match(/^(.*)[.,](\d{2})$/);let n=m?parseFloat(m[1].replace(/[.,]/g,'')+'.'+m[2]):parseFloat(t.replace(/[.,]/g,''));return isFinite(n)?(neg?-n:n):NaN}
+const tcase=t=>t.toLowerCase().replace(/(^|\s)(\p{L})/gu,(a,b,c)=>b+c.toUpperCase());
+function parseTicket(text){const lines=text.split(/\r?\n/).map(l=>l.replace(/[|_~]/g,' ').replace(/\s+/g,' ').trim()).filter(l=>l.length>1);
+ const SKIP=/total|subtotal|iva\b|i\.v\.a|cuit|ticket|factura|fecha|hora|caja|cajer|efectivo|vuelto|cambio|tarjeta|d[eé]bito|cr[eé]dito|pago|saldo|recibid|consumidor|responsable|ingresos brutos|domicilio|tel[eé]f|www|gracias|descuento|bonif|redondeo|percep|cant\.? ?art|n[°º]|p\.?v\.?|comprobante|cliente|mercado ?pago|qr\b/i;
+ const AMT='(-?\\$?\\s?\\d[\\d.,\\s]*[.,]\\d{2})';
+ const inline=new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*(?:u|un|kg)?\\s*[xX×*]\\s*\\$?\\s*(\\d[\\d.,]*)\\s+(.*?\\p{L}{2,}.*?)\\s+'+AMT+'$','u');
+ const qty=/^(\d+(?:[.,]\d+)?)\s*(?:u|un|unid|kg)?\.?\s*[xX×*]\s*\$?\s*(\d[\d.,]*)\s*$/;
+ const item=new RegExp('^(.*?\\p{L}{2,}.*?)\\s+'+AMT+'$','u');
+ let items=[],total=0,store='',pend=null;
+ lines.slice(0,4).some(l=>{if(!SKIP.test(l)&&/\p{L}{4,}/u.test(l)&&(l.match(/\d/g)||[]).length<4){store=tcase(l.replace(/\b(s\.?a\.?|s\.?r\.?l\.?)\b\.?/i,'').trim()).slice(0,60);return true}});
+ for(const l of lines){let m;
+  if(/^total\b|\btotal\s*\$?\s*\d/i.test(l)&&(m=l.match(new RegExp(AMT+'$')))){const v=numAR(m[1]);if(v>0)total=v;continue}
+  if((m=l.match(qty))){pend={q:parseFloat(m[1].replace(',','.'))||1,p:numAR(m[2])};continue}
+  if(SKIP.test(l)){continue}
+  if((m=l.match(inline))){const q=parseFloat(m[1].replace(',','.'))||1,a=numAR(m[4]);if(a>0)items.push({n:clean(m[3]),q,p:Math.round(a/q*100)/100});pend=null;continue}
+  if((m=l.match(item))){const a=numAR(m[2]);if(!(a>0)){pend=null;continue}let q=1,p=a;if(pend&&pend.q>0){q=pend.q;p=pend.p>0&&Math.abs(pend.q*pend.p-a)<=a*.12?pend.p:a/q}items.push({n:clean(m[1]),q:Math.round(q*1000)/1000,p:Math.round(p*100)/100});pend=null}}
+ function clean(t){return tcase(t.replace(/\(\s*\d+[.,]?\d*\s*%?\s*\)/g,'').replace(/^\d{5,}\s*/,'').replace(/\s+\d{5,}$/,'').replace(/\s+[xX]$/,'').trim()).slice(0,60)||'Producto'}
+ return{items:items.filter(i=>i.n.length>1),total,store}}
 
 /* ---------- Ahorro ---------- */
 function renderSave(){
@@ -475,6 +538,8 @@ function openGoal(id){const g=id?{...S.goals.find(x=>x.id===id)}:{name:'',target
 function goalAdd(id){const g=S.goals.find(x=>x.id===id);if(!g)return;sheet(`<h3>Sumar a «${esc(g.name)}»</h3><form autocomplete="off"><label class="field"><span>Monto</span><input class="in money num" name="a" inputmode="decimal" placeholder="$ 0" autofocus></label><button class="btn pri block">Sumar</button></form>`,el=>{const f=$('form',el);f.onsubmit=e=>{e.preventDefault();const a=num(f.elements.a.value);if(!a)return;g.saved=Math.round((num(g.saved)+a)*100)/100;save();closeSheet();render();toast(g.saved>=g.target?'¡Meta cumplida!':'Ahorro sumado')}})}
 
 /* ---------- Invertir ---------- */
+function liveLine(){const L=S.set.live||{};const when=L.at?new Date(L.at).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+ return `<div class="live">${L.mep?`<span>Dólar MEP <b class="num">${NF2.format(L.mep)}</b></span>`:''}<span>${when?'Actualizado '+esc(when):'Tasas cargadas a mano'}${L.pfE?' · mejor plazo fijo: '+esc(L.pfE):''}${L.billE?' · mejor cuenta: '+esc(L.billE):''}</span><button class="btn sm" data-act="ratesNow">${ic('refresh')} Actualizar</button></div>`}
 function cmpRows(){const c=S.set.cmp,A=num(c.amount),d=c.days,i=S.set.infl/100,R=S.set.rates;return OPTS.map(o=>{let f;if(o.kind==='diaria')f=A*(1+(R[o.k]/100)/365)**d;else if(o.kind==='mensual')f=A*(1+(R[o.k]/100)*30/365)**(d/30);else if(o.kind==='dev')f=A*(1+R.dolar/100)**(d/30);else f=A;return{...o,f,gain:f-A,real:A?f/A/(1+i)**(d/30)-1:0,lbl:o.kind==='dev'?`sube ${String(R.dolar).replace('.',',')}% por mes`:o.kind==='none'?'0%':`TNA ${String(R[o.k]).replace('.',',')}%`}}).sort((x,y)=>y.f-x.f)}
 function cmpHTML(){const rows=cmpRows(),best=Math.max(rows[0].gain,1);return rows.map((r,i)=>`<div class="cmp"><div class="ch"><b>${r.name}${i===0?'<em class="tag">Mejor opción</em>':''}</b><span class="num ${r.gain>0?'pos':''}">+${money(r.gain)}</span></div><div class="bar"><i style="width:${clamp(r.gain/best*100,0,100)}%;background:${i===0?'var(--pos)':'var(--mute)'}"></i></div><div class="cs"><span>${r.lbl} · ${r.liq}</span><span class="num ${r.real>=0?'pos':'neg'}">real ${pct(r.real)}</span></div></div>`).join('')}
 function recs(port){const A=avg3(),R=S.set.rates,inf=S.set.infl/100,out=[];const lk=R.billetera>=R.fci?'billetera':'fci',ln=lk==='billetera'?'una cuenta remunerada':'un FCI money market',liq=liquid();
@@ -495,9 +560,9 @@ function renderInv(){const port=S.inv.map(invStats).sort((a,b)=>(b.ok-a.ok)||(b.
  <section class="card"><h2>Mi cartera <button class="btn sm act" data-act="invNew">+ Agregar</button></h2>${port.length?`<div class="stats"><div class="stat"><span>Invertido</span><b class="num">${money(ti)}</b></div><div class="stat"><span>Vale hoy</span><b class="num">${money(tc)}</b></div><div class="stat"><span>Ganancia</span><b class="num ${tc>=ti?'pos':'neg'}">${pct(ti?tc/ti-1:0)}</b></div></div><div style="margin-top:8px">${port.map((p,i)=>`<button class="tx" data-act="invEdit" data-id="${esc(p.id)}"><span class="dot" style="background:${RISKC[invOf(p.type).risk]}"></span><span><span class="t">${esc(p.name)}${i===0&&p.ok?'<em class="tag">Rinde más</em>':''}</span><span class="s">${esc(invOf(p.type).label)} · ${p.days} días · ${p.ok?'TEA '+pctp(p.tea):'muy reciente'} · real ${pct(p.real)}</span></span><span class="amt num ${p.gain>=0?'pos':'neg'}">${pct(p.tot)}<small>${money(p.current)}</small></span></button>`).join('')}</div><p class="note">Ordenadas por rendimiento anualizado. Actualizá el valor de cada una de vez en cuando para que el ranking sea fiel.</p>`:'<p class="empty">Cargá lo que tenés invertido (plazo fijo, billetera, CEDEARs, cripto) y iWon calcula cuál rinde más.</p>'}</section>
  <section class="card"><h2>¿Dónde rinde más hoy?</h2>
  <div class="two"><label class="field"><span>Monto</span><input class="in num" id="cmA" inputmode="decimal" value="${esc(fmtIn(c.amount))}"></label><div class="field"><span>Plazo</span><div class="chips">${[30,90,180,365].map(d=>`<button class="chip" data-act="cmpDays" data-v="${d}" aria-pressed="${c.days===d}">${d===365?'1 año':d+' días'}</button>`).join('')}</div></div></div>
- <div id="cmpOut">${cmpHTML()}</div>
- <details class="rates"><summary>Tasas de referencia al ${esc(dShort(S.set.ratesDate))} · editar</summary><form id="fR" autocomplete="off"><div class="two">${[['billetera','Cuenta remunerada (TNA %)'],['fci','FCI money market (TNA %)'],['pf','Plazo fijo 30 días (TNA %)'],['caucion','Caución (TNA %)'],['dolar','Dólar: suba mensual esperada (%)']].map(([k,l])=>`<label class="field"><span>${l}</span><input class="in num" name="${k}" inputmode="decimal" value="${esc(fmtIn(R[k]))}"></label>`).join('')}<label class="field"><span>Inflación mensual esperada (%)</span><input class="in num" name="infl" inputmode="decimal" value="${esc(fmtIn(S.set.infl))}"></label><label class="field"><span>Fecha de estas tasas</span><input class="in" type="date" name="date" value="${esc(S.set.ratesDate)}"></label></div><button class="btn pri block">Guardar tasas</button></form></details>
- <p class="note">Las tasas las cargás vos con los valores del día de tu banco o billetera; las que vienen de fábrica son solo una referencia. Plazo fijo y caución se calculan renovando cada 30 días.</p></section>
+ ${liveLine()}<div id="cmpOut">${cmpHTML()}</div>
+ <details class="rates"><summary>Tasas de referencia al ${esc(dShort(S.set.ratesDate))} · editar</summary><form id="fR" autocomplete="off"><div class="two">${[['billetera','Cuenta remunerada (TNA %)'],['fci','FCI money market (TNA %)'],['pf','Plazo fijo 30 días (TNA %)'],['caucion','Caución (TNA %)'],['dolar','Dólar: suba mensual esperada (%)']].map(([k,l])=>`<label class="field"><span>${l}</span><input class="in num" name="${k}" inputmode="decimal" value="${esc(fmtIn(R[k]))}"></label>`).join('')}<label class="field"><span>Inflación mensual esperada (%)</span><input class="in num" name="infl" inputmode="decimal" value="${esc(fmtIn(S.set.infl))}"></label><label class="field"><span>Fecha de estas tasas</span><input class="in" type="date" name="date" value="${esc(S.set.ratesDate)}"></label></div><label class="chip" style="margin:0 0 12px;cursor:pointer"><input type="checkbox" name="auto" ${S.set.autoRates!==false?'checked':''} style="accent-color:var(--pos);width:18px;height:18px"> Actualizar solas (cada 6 horas)</label><button class="btn pri block">Guardar tasas</button><p class="note">Caución no tiene fuente pública: esa tasa la cargás vos.</p></form></details>
+ <p class="note">Las tasas se actualizan solas con datos públicos de dolarapi.com y argentinadatos.com (BCRA, CNV, INDEC). Si preferís, las editás a mano. Plazo fijo y caución se calculan renovando cada 30 días; la suba del dólar es la variación del último mes, no un pronóstico.</p></section>
  </div><div>
  <section class="card"><h2>Recomendación para vos</h2><div class="seg" role="group" aria-label="Perfil de riesgo">${['conservador','moderado','agresivo'].map(r=>`<button data-act="risk" data-v="${r}" aria-pressed="${S.set.risk===r}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>
  <ul class="rec">${recs(port).map(([t,x])=>`<li><b>${esc(t)}</b>${esc(x)}</li>`).join('')}</ul>
@@ -506,7 +571,7 @@ function renderInv(){const port=S.inv.map(invStats).sort((a,b)=>(b.ok-a.ok)||(b.
  <p class="note">Es una guía hecha con reglas simples sobre los datos y tasas que cargaste, no asesoramiento financiero. Antes de invertir, revisá condiciones, comisiones y riesgos de cada producto.</p></section>
  </div></div>`}
 function bindInv(){const a=$('#cmA');if(a)a.oninput=()=>{S.set.cmp.amount=num(a.value);$('#cmpOut').innerHTML=cmpHTML();save()};
- const f=$('#fR');if(f)f.onsubmit=e=>{e.preventDefault();['billetera','fci','pf','caucion','dolar'].forEach(k=>S.set.rates[k]=clamp(num(f.elements[k].value),0,1000));S.set.infl=clamp(num(f.elements.infl.value),0,100);if(f.elements.date.value)S.set.ratesDate=f.elements.date.value;save();render();toast('Tasas actualizadas')}}
+ const f=$('#fR');if(f)f.onsubmit=e=>{e.preventDefault();['billetera','fci','pf','caucion','dolar'].forEach(k=>S.set.rates[k]=clamp(num(f.elements[k].value),0,1000));S.set.infl=clamp(num(f.elements.infl.value),0,100);if(f.elements.date.value)S.set.ratesDate=f.elements.date.value;S.set.autoRates=f.elements.auto.checked;save();render();toast('Tasas actualizadas')}}
 function openInv(id){const v=id?{...S.inv.find(x=>x.id===id)}:{name:'',type:'billetera',start:today(),invested:'',current:'',note:''};
  sheet(`<h3>${id?'Actualizar inversión':'Nueva inversión'}</h3><form autocomplete="off"><label class="field"><span>Nombre</span><input class="in" name="name" maxlength="40" value="${esc(v.name)}" placeholder="Ej: Plazo fijo Nación, CEDEAR SPY" autofocus></label>
  <div class="field"><span>Tipo</span><div class="chips" data-pick>${INVT.map(t=>`<button type="button" class="chip" data-v="${t.id}" aria-pressed="${t.id===v.type}"><span class="dot" style="background:${RISKC[t.risk]}"></span>${t.label}</button>`).join('')}</div></div>
@@ -524,27 +589,33 @@ function renderSet(){const hasEx=S.tx.some(t=>t.ex)||S.inv.some(t=>t.ex);
  <section class="card"><h2>Cuenta</h2><p class="sub">Usuario: <b style="color:var(--ink)">${esc(S.user)}</b></p><div class="two"><label class="field"><span>Bloqueo automático</span><select class="in" data-set="lock">${[1,3,5,10,15].map(n=>`<option value="${n}" ${S.set.lock===n?'selected':''}>Después de ${n} min</option>`).join('')}</select></label><label class="field"><span>Inflación mensual esperada (%)</span><input class="in num" data-set="infl" inputmode="decimal" value="${esc(fmtIn(S.set.infl))}"></label></div><button class="btn block" data-act="pwOpen">Cambiar contraseña</button></section>
  <section class="card"><h2>Copia de seguridad</h2><p class="sub">Tus datos viven solo en este navegador. Si borrás el historial o cambiás de celular, se pierden. La copia sale cifrada: sin tu contraseña no se puede leer.</p><div class="row2"><button class="btn" data-act="bkCopy">Copiar copia</button><button class="btn" data-act="bkDown">Descargar</button></div><button class="btn block" style="margin-top:10px" data-act="importOpen">Restaurar una copia</button><button class="btn block" style="margin-top:10px" data-act="csv">Copiar movimientos para Excel</button><p class="note">Lo copiado para Excel va sin cifrar: pegalo solo en tu compu.</p></section>
  </div><div>
- ${installCard()}<section class="card"><h2>Cómo te protege iWon</h2><ul class="rec"><li><b>Cifrado AES-256-GCM</b>La clave sale de tu usuario y contraseña con PBKDF2 (600.000 vueltas de SHA-256). La contraseña no se guarda en ningún lado.</li><li><b>Sin servidores</b>Nada sale de tu dispositivo: no hay cuentas en la nube ni terceros.</li><li><b>Bloqueo automático</b>Por inactividad, o si salís de la app por más de un minuto. Si recargás la página dentro de ese tiempo, seguís adentro.</li><li><b>Freno a intentos</b>Después de 5 contraseñas incorrectas, cada intento espera más.</li><li><b>Ocultar montos</b>Con el ojo de arriba, para mirar la app en público.</li></ul></section>
+ ${bioCard()}${installCard()}<section class="card"><h2>Cómo te protege iWon</h2><ul class="rec"><li><b>Cifrado AES-256-GCM</b>La clave sale de tu usuario y contraseña con PBKDF2 (600.000 vueltas de SHA-256). La contraseña no se guarda en ningún lado.</li><li><b>Sin servidores</b>Nada sale de tu dispositivo: no hay cuentas en la nube ni terceros.</li><li><b>Bloqueo automático</b>Por inactividad, o si salís de la app por más de un minuto. Si recargás la página dentro de ese tiempo, seguís adentro.</li><li><b>Freno a intentos</b>Después de 5 contraseñas incorrectas, cada intento espera más.</li><li><b>Ocultar montos</b>Con el ojo de arriba, para mirar la app en público.</li><li><b>Tickets privados</b>La lectura del ticket se hace en tu celular: la foto no se sube a ningún lado.</li><li><b>Cotizaciones sin datos tuyos</b>Para las tasas solo se consultan datos públicos; nunca se envía nada tuyo.</li></ul></section>
  ${hasEx?'<section class="card"><h2>Datos de ejemplo</h2><p class="sub">Quita solo lo que cargó el ejemplo; lo tuyo queda.</p><button class="btn block" data-act="delEx">Quitar datos de ejemplo</button></section>':''}
  <section class="card"><h2>Borrar todo</h2><p class="sub">Elimina la bóveda de este dispositivo. No se puede deshacer.</p><button class="btn block danger" data-act="wipe">Borrar todos mis datos</button></section>
  </div></div>`}
+function bioCard(){if(!bioSupported())return '';const on=!!sget(BKEY);
+ return `<section class="card"><h2>Huella o Face ID</h2><p class="sub">${on?'Activado en este dispositivo. Entrás con el dedo o la cara; la contraseña sigue funcionando.':'Entrá con el dedo o la cara en vez de escribir la contraseña. La clave queda protegida por el chip de seguridad del celular.'}</p>${on?'<button class="btn block danger" data-act="bioOff">Desactivar</button>':`<button class="btn pri block" data-act="bioOn">${ic('finger')} Activar</button>`}</section>`}
+function openBio(){sheet(`<h3>Activar huella o Face ID</h3><p class="sub">Confirmá tu contraseña. Después el celular te va a pedir la huella o la cara.</p><form autocomplete="off">${pwField('p','Contraseña','current-password','autofocus')}<p class="err" id="bErr"></p><button class="btn pri block">Continuar</button></form>`,el=>{const f=$('form',el),err=m=>$('#bErr',el).textContent=m,b=$('button.pri',f);
+ f.onsubmit=async e=>{e.preventDefault();const p=f.elements.p.value;b.disabled=true;b.textContent='Verificando…';
+  try{clearTimeout(saveT);await persist();await openVault(sget(VKEY),S.user,p)}catch(x){b.disabled=false;b.textContent='Continuar';return err('La contraseña no es correcta.')}
+  try{await bioEnable(p);closeSheet();render();toast('Listo: la próxima vez entrás con huella o Face ID')}catch(x){b.disabled=false;b.textContent='Continuar';err(bioErr(x))}}})}
 function installCard(){if(isStandalone())return '';const how=installEvt?'<button class="btn pri block" data-act="install">Instalar iWon</button>':isIOS?'<ol class="rec" style="list-style:none"><li><b>1. Abrila en Safari</b>Desde la dirección de tu sitio, no desde otra app.</li><li><b>2. Tocá Compartir</b>El cuadrado con la flecha hacia arriba.</li><li><b>3. Agregar a inicio</b>Te queda el ícono celeste en la pantalla.</li></ol>':'<ol class="rec" style="list-style:none"><li><b>1. Abrila en Chrome</b>Desde la dirección de tu sitio.</li><li><b>2. Menú ⋮</b>Arriba a la derecha.</li><li><b>3. Instalar app</b>O «Agregar a la pantalla principal».</li></ol>';
  return `<section class="card"><h2>Instalar en el celular</h2><p class="sub">Queda como una app más, con su ícono, a pantalla completa y funciona sin conexión.</p>${how}<p class="note">Ojo: en iPhone la app instalada tiene su propio almacenamiento. Si ya cargaste datos en el navegador, hacé una copia de seguridad y restaurala dentro de la app.</p></section>`}
 function openPw(){sheet(`<h3>Cambiar contraseña</h3><form autocomplete="off">${pwField('c','Contraseña actual','current-password','autofocus')}${pwField('p','Nueva contraseña','new-password')}<div class="meter" style="margin:-8px 0 4px"><i></i></div><p class="note" style="margin:0 0 14px"></p>${pwField('p2','Repetí la nueva','new-password')}<p class="err" id="pErr"></p><button class="btn pri block">Cambiar</button></form>`,el=>{const f=$('form',el),err=m=>$('#pErr',el).textContent=m;meter(f.elements.p,$('.meter',f),()=>S.user);
  f.onsubmit=async e=>{e.preventDefault();const p=f.elements.p.value;if(p.length<8||strength(p,S.user)<3)return err('La nueva contraseña es muy débil.');if(p!==f.elements.p2.value)return err('Las contraseñas no coinciden.');const b=$('button.pri',f);b.disabled=true;b.textContent='Verificando…';
   try{clearTimeout(saveT);await persist();await openVault(sget(VKEY),S.user,f.elements.c.value)}catch(x){b.disabled=false;b.textContent='Cambiar';return err('La contraseña actual no es correcta.')}
-  SALT=crypto.getRandomValues(new Uint8Array(16));KITER=ITER;KEY=await derive(S.user,p,SALT,ITER);await persist();closeSheet();toast('Contraseña cambiada. Hacé una copia de seguridad nueva.')}})}
+  SALT=crypto.getRandomValues(new Uint8Array(16));KITER=ITER;KEY=await derive(S.user,p,SALT,ITER);await persist();const hadBio=!!sget(BKEY);sdel(BKEY);closeSheet();render();toast(hadBio?'Contraseña cambiada. Volvé a activar la huella en Ajustes.':'Contraseña cambiada. Hacé una copia de seguridad nueva.')}})}
 async function backupStr(){clearTimeout(saveT);await persist();return sget(VKEY)||(KEY?await seal():'')}
 function copyText(txt,okMsg){navigator.clipboard.writeText(txt).then(()=>toast(okMsg)).catch(()=>sheet(`<h3>Copialo a mano</h3><p class="sub">Tu navegador no dejó copiar automáticamente. Mantené apretado el texto y elegí Copiar.</p><textarea class="in" readonly>${esc(txt)}</textarea>`,el=>{const t=$('textarea',el);t.focus();t.select()}))}
 function openImport(){sheet(`<h3>Restaurar una copia</h3><p class="sub">Elegí el archivo de copia o pegá el texto. Va a reemplazar los datos de este dispositivo, y vas a entrar con el usuario y la contraseña de esa copia.</p><label class="field"><span>Archivo</span><input class="in" type="file" accept=".json,application/json,text/plain" id="imF"></label><label class="field"><span>O pegá el texto de la copia</span><textarea class="in" id="imT" spellcheck="false"></textarea></label><p class="err" id="imE"></p><button class="btn pri block" id="imB">Restaurar</button>`,el=>{
  $('#imF',el).onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>20e6)return $('#imE',el).textContent='El archivo es demasiado grande.';$('#imT',el).value=await f.text()};
  $('#imB',el).onclick=async()=>{const s=$('#imT',el).value.trim();let v;try{v=JSON.parse(s)}catch(x){}if(!v||v.app!=='iWon'||!v.ct||!v.salt||!v.iv||!v.iter)return $('#imE',el).textContent='Eso no parece una copia de iWon.';
   if(sget(VKEY)&&!(await askConfirm({title:'¿Reemplazar los datos?',msg:'Lo que hay en este dispositivo se reemplaza por la copia.',ok:'Reemplazar',danger:true})))return;
-  sset(VKEY,JSON.stringify(v));sdel(GKEY);delSess();KEY=null;S=null;closeSheet();clearInterval(idleT);$('#view').innerHTML='';showLock();toast('Copia restaurada. Entrá con los datos de esa copia.')}})}
+  sset(VKEY,JSON.stringify(v));sdel(GKEY);sdel(BKEY);delSess();KEY=null;S=null;closeSheet();clearInterval(idleT);$('#view').innerHTML='';showLock();toast('Copia restaurada. Entrá con los datos de esa copia.')}})}
 function csv(){const q=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};const rows=[['Fecha','Tipo','Categoría','Detalle','Productos','Proyecto','Medio','Monto']];
  [...S.tx].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{const g=t.kind==='gasto';rows.push([t.date,g?'Gasto':'Ingreso',g?catOf(t.cat).label:incOf(t.src).label,t.mode==='detalle'?t.store:t.note,(t.items||[]).map(i=>`${i.n} x${i.q} a ${i.p}`).join(' | '),t.proj,t.method||'',(g?-t.amount:t.amount).toFixed(2).replace('.',',')])});
  return rows.map(r=>r.map(q).join(';')).join('\r\n')}
-async function wipe(){if(!(await askConfirm({title:'¿Borrar todos tus datos?',msg:'Se elimina la bóveda de este dispositivo. Si no tenés copia de seguridad, se pierde para siempre.',ok:'Borrar todo',danger:true,typed:'BORRAR'})))return;sdel(VKEY);sdel(GKEY);delSess();KEY=null;S=null;clearInterval(idleT);$('#view').innerHTML='';showLock();toast('Datos borrados')}
+async function wipe(){if(!(await askConfirm({title:'¿Borrar todos tus datos?',msg:'Se elimina la bóveda de este dispositivo. Si no tenés copia de seguridad, se pierde para siempre.',ok:'Borrar todo',danger:true,typed:'BORRAR'})))return;sdel(VKEY);sdel(GKEY);sdel(BKEY);delSess();KEY=null;S=null;clearInterval(idleT);$('#view').innerHTML='';showLock();toast('Datos borrados')}
 
 /* ---------- ejemplo ---------- */
 function sample(){const cur=mk(today()),ms=[addM(cur,-2),addM(cur,-1),cur],td0=+today().slice(8),now=Date.now();let n=0;
@@ -561,7 +632,8 @@ function sample(){const cur=mk(today()),ms=[addM(cur,-2),addM(cur,-1),cur],td0=+
 /* ---------- acciones ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
  if(a==='importOpen')return openImport();
- if(a==='forgot'){if(await askConfirm({title:'Olvidé la contraseña',msg:'Tus datos están cifrados con ella y no hay forma de recuperarla. Podés restaurar una copia de seguridad o borrar todo y empezar de nuevo.',ok:'Borrar y empezar',danger:true,typed:'BORRAR'})){sdel(VKEY);sdel(GKEY);delSess();showLock()}return}
+ if(a==='forgot'){if(await askConfirm({title:'Olvidé la contraseña',msg:'Tus datos están cifrados con ella y no hay forma de recuperarla. Podés restaurar una copia de seguridad o borrar todo y empezar de nuevo.',ok:'Borrar y empezar',danger:true,typed:'BORRAR'})){sdel(VKEY);sdel(GKEY);sdel(BKEY);delSess();showLock()}return}
+ if(a==='bioLogin'){b.disabled=true;try{const c=await bioUnlock();const r=await openVault(sget(VKEY),c.u,c.p);KEY=r.key;SALT=r.salt;KITER=r.iter;S=migrate(r.state);sdel(GKEY);enterApp()}catch(x){b.disabled=false;if(x&&x.name==='OperationError'){sdel(BKEY);showLock();toast('La huella quedó desactualizada. Entrá con tu contraseña y volvé a activarla.')}else toast(bioErr(x))}return}
  if(!S)return;
  switch(a){
  case 'mPrev':month=addM(month,-1);render();break;
@@ -583,8 +655,31 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case 'csv':copyText(csv(),'Movimientos copiados. Pegalos en Excel o Sheets.');break;
  case 'delEx':S.tx=S.tx.filter(t=>!t.ex);S.inv=S.inv.filter(t=>!t.ex);S.set.proj.monthly=null;save();render();toast('Ejemplos quitados');break;
  case 'install':if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(x){}installEvt=null;render()}break;
+ case 'bioOn':openBio();break;
+ case 'bioOff':sdel(BKEY);render();toast('Huella desactivada');break;
+ case 'ratesNow':b.disabled=true;await fetchRates(true);break;
  case 'wipe':wipe();break}});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.set;if(!k||!S)return;if(k==='lock'){S.set.lock=+e.target.value;saveSess(true)}if(k==='infl')S.set.infl=clamp(num(e.target.value),0,100);save();toast('Guardado')});
+
+/* ---------- tasas y dólar automáticos ----------
+   Solo se piden datos públicos (GET sin cookies ni datos tuyos). Si falla, quedan las tasas que tenías. */
+const API={mep:'https://dolarapi.com/v1/dolares/bolsa',mepH:'https://api.argentinadatos.com/v1/cotizaciones/dolares/bolsa',pf:'https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijo',rend:'https://api.argentinadatos.com/v1/finanzas/rendimientos',fciU:'https://api.argentinadatos.com/v1/finanzas/fci/mercadoDinero/ultimo',fciP:'https://api.argentinadatos.com/v1/finanzas/fci/mercadoDinero/penultimo',infl:'https://api.argentinadatos.com/v1/finanzas/indices/inflacion'};
+let ratesBusy=false;
+const P100=v=>{v=+v;return !isFinite(v)?NaN:Math.abs(v)<=1.5?v*100:v};
+const r1=v=>Math.round(v*10)/10;
+async function fetchRates(force){if(!S||ratesBusy)return;const L=S.set.live||(S.set.live={});if(!force&&(S.set.autoRates===false||Date.now()-(L.at||0)<6*36e5))return;
+ ratesBusy=true;const J=u=>fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+ const k=Object.keys(API),res=await Promise.allSettled(k.map(x=>J(API[x]))),D={};k.forEach((x,i)=>{if(res[i].status==='fulfilled')D[x]=res[i].value});
+ const R=S.set.rates,ok=[];
+ try{if(D.mep&&+D.mep.venta>0){L.mep=+D.mep.venta;L.mepF=D.mep.fechaActualizacion||'';ok.push('dólar')}}catch(e){}
+ try{if(Array.isArray(D.mepH)&&D.mepH.length>20){const h=D.mepH.filter(x=>x&&x.fecha&&+x.venta>0).sort((a,b)=>a.fecha.localeCompare(b.fecha));const last=h[h.length-1],t=new Date(last.fecha+'T12:00')-30*864e5;const prev=[...h].reverse().find(x=>new Date(x.fecha+'T12:00')<=t);if(prev){R.dolar=clamp(r1((last.venta/prev.venta-1)*100),-20,50);ok.push('variación del dólar')}}}catch(e){}
+ try{if(Array.isArray(D.pf)){const b=D.pf.map(x=>({e:x.entidad||x.nombre||'',t:P100(x.tnaClientes??x.tna)})).filter(x=>x.t>0&&x.t<300).sort((a,b)=>b.t-a.t)[0];if(b){R.pf=r1(b.t);L.pfE=b.e;ok.push('plazo fijo')}}}catch(e){}
+ try{if(Array.isArray(D.rend)){let best=null;D.rend.forEach(en=>(en.rendimientos||[]).forEach(r=>{if(String(r.moneda).toUpperCase()!=='ARS')return;const apy=P100(r.apy);if(!(apy>0&&apy<300))return;const tna=36500*((1+apy/100)**(1/365)-1);if(!best||tna>best.t)best={t:tna,e:en.entidad}}));if(best){R.billetera=r1(best.t);L.billE=best.e;ok.push('cuentas remuneradas')}}}catch(e){}
+ try{if(Array.isArray(D.fciU)&&Array.isArray(D.fciP)){const prev={};D.fciP.forEach(x=>{if(x&&x.fondo&&+x.vcp>0)prev[x.fondo]=x});const t=D.fciU.map(x=>{const p=prev[x.fondo];if(!p||!(+x.vcp>0)||!x.fecha||!p.fecha)return NaN;const d=daysBetween(String(p.fecha).slice(0,10),String(x.fecha).slice(0,10));return d>0?(x.vcp/p.vcp-1)*365/d*100:NaN}).filter(v=>v>0&&v<300).sort((a,b)=>a-b);if(t.length>3){R.fci=r1(t[Math.floor(t.length/2)]);L.fciN=t.length;ok.push('FCI money market')}}}catch(e){}
+ try{if(Array.isArray(D.infl)&&D.infl.length){const l=[...D.infl].sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).pop();if(+l.valor>=0&&+l.valor<50){S.set.infl=+l.valor;L.inflF=l.fecha;ok.push('inflación')}}}catch(e){}
+ ratesBusy=false;
+ if(ok.length){L.at=Date.now();S.set.ratesDate=today();save();if(view==='invertir'||view==='ahorro')render();if(force)toast('Actualizado: '+ok.join(', '))}
+ else{L.fail=Date.now();if(force){toast('No se pudieron traer las cotizaciones. Funciona en la versión de Cloudflare, con internet.');if(view==='invertir')render()}}}
 
 /* ---------- instalación (PWA) ---------- */
 let installEvt=null;
