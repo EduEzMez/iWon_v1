@@ -126,7 +126,10 @@ main{padding:2px 16px 24px;max-width:1180px;margin:0 auto}
 .tag{font-style:normal;font-size:13px;font-weight:800;background:var(--lime);color:var(--limeink);padding:1px 8px;border-radius:99px;margin-inline-start:6px}
 .empty{text-align:center;padding:18px 6px;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips.rows{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);justify-content:start;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.chips.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.chips.tiles .chip{white-space:normal;line-height:1.15;min-height:46px;padding:6px 7px;border-radius:14px;font-size:13px;font-weight:600;letter-spacing:-.01em;gap:6px;justify-content:flex-start;text-align:left}
+.chips.tiles .chip[aria-pressed=true]{font-weight:800}
+.chips.tiles .chip .dot{width:8px;height:8px;flex:none}
 .chip{min-height:42px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .chip .dot{width:10px;height:10px;border-radius:3px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -273,7 +276,8 @@ const fmtIn=n=>n===''||n==null?'':String(n).replace('.',',');
 function num(v){if(typeof v==='number')return isFinite(v)?v:0;let s=String(v||'').replace(/[^\d.,-]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if((s.match(/\./g)||[]).length>1||/\.\d{3}$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:0}
 
 /* ---------- catálogos ---------- */
-const CATS=[['super','Supermercado','#5bb8e8'],['mayorista','Mayorista','#2f9e8f'],['comida','Comida y delivery','#f29e4c'],['transporte','Transporte y nafta','#4c8bf5'],['servicios','Servicios','#a06cd5'],['hogar','Alquiler y hogar','#d9a441'],['salud','Salud','#e5566c'],['educacion','Educación','#3fb6d9'],['hijos','Hijos','#f27fb5'],['ocio','Ocio','#9bd34a'],['ropa','Ropa','#c48b5c'],['tecno','Tecnología','#6f7dd9'],['trabajo','Insumos de trabajo','#e0773a'],['impuestos','Impuestos','#8a8f85'],['otros','Otros','#9aa392']].map(([id,label,color])=>({id,label,color}));
+const SHORT={super:'Súper',comida:'Comida',transporte:'Transporte',hogar:'Hogar',trabajo:'Insumos',educacion:'Educación'};
+const CATS=[['super','Supermercado','#5bb8e8'],['mayorista','Mayorista','#2f9e8f'],['comida','Comida y delivery','#f29e4c'],['transporte','Transporte y nafta','#4c8bf5'],['servicios','Servicios','#a06cd5'],['hogar','Alquiler y hogar','#d9a441'],['salud','Salud','#e5566c'],['educacion','Educación','#3fb6d9'],['hijos','Hijos','#f27fb5'],['ocio','Ocio','#9bd34a'],['ropa','Ropa','#c48b5c'],['tecno','Tecnología','#6f7dd9'],['trabajo','Insumos de trabajo','#e0773a'],['impuestos','Impuestos','#8a8f85'],['otros','Otros','#9aa392']].map(([id,label,color])=>({id,label,color,short:SHORT[id]}));
 const INC=[['sueldo','Sueldo','#5bb8e8'],['extra','Trabajo extra','#2f9e8f'],['ventas','Ventas','#4c8bf5'],['rinde','Rendimientos','#d9a441'],['otros','Otros','#9aa392']].map(([id,label,color])=>({id,label,color}));
 const INVT=[['billetera','Cuenta remunerada',1],['fci','FCI',1],['pf','Plazo fijo',1],['caucion','Caución',1],['bonos','Bonos / ONs',2],['dolar','Dólares',2],['cedear','CEDEARs',3],['acciones','Acciones',3],['cripto','Cripto',3],['otro','Otro',2]].map(([id,label,risk])=>({id,label,risk}));
 const RISKC=['','#5bb8e8','#d9a441','#e5566c'];
@@ -422,7 +426,7 @@ function openTx(o={}){
   const box=el.querySelector('#txBox');
   const tot=()=>d.items.reduce((s,i)=>s+(num(i.q)||0)*num(i.p),0);
   const collect=()=>{const f=box.querySelector('form');if(!f)return;['amount','date','method','store','proj','note'].forEach(k=>{if(f.elements[k])d[k]=f.elements[k].value});const rows=$$('.it[data-r]',box);if(rows.length)d.items=rows.map(r=>({n:$('[data-f=n]',r).value,q:$('[data-f=q]',r).value,p:$('[data-f=p]',r).value}))};
-  const chips=(name,list,val,label,rows)=>`<div class="field"><span>${label}</span><div class="chips${rows?' rows':''}" data-pick="${name}">${list.map(c=>`<button type="button" class="chip" data-v="${c.id}" aria-pressed="${c.id===val}"><span class="dot" style="background:${c.color}"></span>${c.label}</button>`).join('')}</div></div>`;
+  const chips=(name,list,val,label,rows)=>`<div class="field"><span>${label}</span><div class="chips tiles" data-pick="${name}">${list.map(c=>`<button type="button" class="chip" data-v="${c.id}" aria-pressed="${c.id===val}" title="${c.label}"><span class="dot" style="background:${c.color}"></span>${c.short||c.label}</button>`).join('')}</div></div>`;
   const itemRow=i=>`<div class="it" data-r><input class="in" data-f="n" maxlength="60" placeholder="Producto" value="${esc(i.n)}" aria-label="Producto"><input class="in num" data-f="q" inputmode="decimal" value="${esc(fmtIn(i.q))}" aria-label="Cantidad"><input class="in num" data-f="p" inputmode="decimal" placeholder="$" value="${esc(fmtIn(i.p))}" aria-label="Precio unitario"><button type="button" class="x" data-del aria-label="Quitar producto">${ic('x')}</button></div>`;
   const draw=()=>{const isD=d.kind==='gasto'&&d.mode==='detalle',isI=d.kind==='ingreso';
    box.innerHTML=`<h3>${editing?'Editar movimiento':'Nuevo movimiento'}</h3>
